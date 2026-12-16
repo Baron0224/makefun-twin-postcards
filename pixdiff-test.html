@@ -1,0 +1,105 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>pixdiff test</title></head>
+<body>
+<div id="scene-name"></div><div id="scene-place"></div><div id="left-count"></div>
+<div id="score-value"></div><div id="streak-value"></div><div id="pips"></div>
+<div id="hints"></div><div id="hint-label"></div><div id="timer-fill"></div>
+<div id="timer-label"></div><div id="message"></div><div id="overlay"></div>
+<canvas id="panel-left" width="560" height="420"></canvas>
+<canvas id="panel-right" width="560" height="420"></canvas>
+<pre id="out">RUNNING</pre>
+<script type="module">
+import { SCENES, paintScene, allDifferencesOn, SCENE_W, SCENE_H } from './game/src/scenes.js';
+import { Game } from './game/src/game.js';
+
+const results = { scenes: [], click: {}, errors: [] };
+
+function render(scene, variant) {
+  const c = document.createElement('canvas');
+  c.width = SCENE_W; c.height = SCENE_H;
+  paintScene(c.getContext('2d'), scene, variant);
+  return c.getContext('2d').getImageData(0, 0, SCENE_W, SCENE_H).data;
+}
+
+function changed(a, b, x, y) {
+  const i = (y * SCENE_W + x) * 4;
+  return Math.abs(a[i] - b[i]) > 24 || Math.abs(a[i+1] - b[i+1]) > 24 || Math.abs(a[i+2] - b[i+2]) > 24;
+}
+
+for (const scene of SCENES) {
+  const entry = { id: scene.id, diffs: [], allOnOutside: 0, pass: true };
+  try {
+    const plain = render(scene, {});
+    // per-diff isolated test
+    for (const diff of scene.diffs) {
+      const variant = {}; variant[diff.id] = true;
+      const img = render(scene, variant);
+      let inside = 0, outside = 0, circleArea = 0;
+      const rIn = diff.r + 14, rOut = diff.r + 20;
+      for (let y = 0; y < SCENE_H; y++) {
+        for (let x = 0; x < SCENE_W; x++) {
+          const d = Math.hypot(x - diff.x, y - diff.y);
+          if (d <= rIn) circleArea++;
+          if (!changed(plain, img, x, y)) continue;
+          if (d <= rIn) inside++;
+          else if (d > rOut) outside++;
+        }
+      }
+      const frac = inside / circleArea;
+      const ok = inside >= 120 && outside <= 60;
+      if (!ok) entry.pass = false;
+      entry.diffs.push({ id: diff.id, inside, outside, frac: +frac.toFixed(3), ok });
+    }
+    // all-on: no changes outside the union of diff regions
+    const all = render(scene, allDifferencesOn(scene));
+    let outside = 0;
+    for (let y = 0; y < SCENE_H; y++) {
+      for (let x = 0; x < SCENE_W; x++) {
+        if (!changed(plain, all, x, y)) continue;
+        const covered = scene.diffs.some((d) => Math.hypot(x - d.x, y - d.y) <= d.r + 20);
+        if (!covered) outside++;
+      }
+    }
+    entry.allOnOutside = outside;
+    if (outside > 80) entry.pass = false;
+  } catch (err) {
+    entry.pass = false;
+    results.errors.push(scene.id + ': ' + err.message);
+  }
+  results.scenes.push(entry);
+}
+
+// click / gameplay test through the real Game class
+try {
+  const game = new Game(document.getElementById('panel-left'), document.getElementById('panel-right'));
+  game.startTour(0);
+  const d0 = game.scene.diffs[0];
+  game.markAt(d0.x, d0.y, 'left');
+  results.click.foundAfterGoodClick = game.found.size;
+  results.click.scoreAfterFind = game.score;
+  game.markAt(4, 414, 'right');
+  results.click.wrongsAfterBadClick = game.wrongs;
+  game.spendHint();
+  results.click.hintsAfterHint = game.hintsLeft;
+  // every scene prepares + clears without throwing
+  let cleared = 0;
+  for (let i = 0; i < SCENES.length; i++) {
+    game.startTour(i);
+    for (const d of [...game.scene.diffs]) game.markAt(d.x, d.y, 'left');
+    if (game.phase === 'won') cleared++;
+  }
+  results.click.scenesCleared = cleared;
+  results.click.totalScenes = SCENES.length;
+  results.click.totalDiffs = SCENES.reduce((n, s) => n + s.diffs.length, 0);
+  results.click.pass = results.click.foundAfterGoodClick === 1 && results.click.wrongsAfterBadClick === 1
+    && results.click.hintsAfterHint === 2 && cleared === SCENES.length;
+} catch (err) {
+  results.click.pass = false;
+  results.errors.push('click: ' + err.message + ' ' + err.stack);
+}
+
+results.allPass = results.scenes.every((s) => s.pass) && results.click.pass && results.errors.length === 0;
+document.getElementById('out').textContent = 'RESULT_JSON_BEGIN' + JSON.stringify(results) + 'RESULT_JSON_END';
+document.title = results.allPass ? 'ALL_PASS' : 'FAIL';
+</script>
+</body></html>
