@@ -57,6 +57,7 @@ export class Game {
     this.timeLeft = this.scene.seconds;
     this.totalTime = this.scene.seconds;
     this.cursor = { x: SCENE_W / 2, y: SCENE_H / 2, visible: false };
+    this.cursorPanel = 'left';
     this.blitzFinds = 0;
     this.blitzScenes = 0;
     this.lastTickSecond = -1;
@@ -202,6 +203,9 @@ export class Game {
     }
     const active = panel === 'right' ? this.effectsRight : this.effectsLeft;
     active.addFloater(diff.x, Math.max(30, diff.y - diff.r - 8), `+${gained}`, now);
+    if (this.streak >= 3) {
+      active.addFloater(diff.x, Math.max(56, diff.y - diff.r - 34), `COMBO x${this.multiplier.toFixed(1).replace('.0', '')}!`, now, '#7ad3f7');
+    }
     this.sound.find(this.streak);
     const left = this.scene.diffs.length - this.found.size;
     hud.setMessage(`Found: <b>${diff.name}</b> (+${gained})${left ? ` — ${left} still hiding.` : ''}`);
@@ -266,6 +270,9 @@ export class Game {
       return;
     }
     this.phase = 'won';
+    const now = performance.now();
+    this.effectsLeft.addConfetti(now);
+    this.effectsRight.addConfetti(now);
     const timeBonus = this.mode === 'zen' ? 0 : Math.ceil(this.timeLeft) * 10;
     this.score += timeBonus;
     const stars = this.mode === 'zen' ? 2 : this.starsForWin();
@@ -305,7 +312,38 @@ export class Game {
     ctx.clearRect(0, 0, SCENE_W, SCENE_H);
     ctx.drawImage(panelImage, 0, 0);
     effects.draw(ctx, now);
-    if (this.cursor.visible && this.phase === 'playing') {
+    // Magnifier loupe: a 2x zoom bubble follows the pointer/crosshair so a
+    // suspicious corner can be inspected without squinting.
+    if (this.cursor.visible && this.phase === 'playing' && isCursorPanel) {
+      const zoom = 2;
+      const radius = 48;
+      const src = radius / zoom;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(this.cursor.x, this.cursor.y, radius, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(panelImage, this.cursor.x - src, this.cursor.y - src, src * 2, src * 2, this.cursor.x - radius, this.cursor.y - radius, radius * 2, radius * 2);
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = '#ffd94d';
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.arc(this.cursor.x, this.cursor.y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(40,26,10,0.8)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(this.cursor.x, this.cursor.y, radius + 2.6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#8a5a33';
+      ctx.beginPath();
+      ctx.moveTo(this.cursor.x + radius * 0.72, this.cursor.y + radius * 0.72);
+      ctx.lineTo(this.cursor.x + radius * 1.12, this.cursor.y + radius * 1.12);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (this.cursor.visible && this.phase === 'playing' && isCursorPanel) {
       ctx.save();
       ctx.strokeStyle = 'rgba(255,255,255,0.95)';
       ctx.lineWidth = 2;
@@ -355,14 +393,14 @@ export class Game {
         hud.updateTimer(this);
       }
     }
-    this.drawPanel(this.leftCtx, this.panelLeft, this.effectsLeft, now, true);
-    this.drawPanel(this.rightCtx, this.panelRight, this.effectsRight, now, false);
+    this.drawPanel(this.leftCtx, this.panelLeft, this.effectsLeft, now, this.cursorPanel === 'left');
+    this.drawPanel(this.rightCtx, this.panelRight, this.effectsRight, now, this.cursorPanel === 'right');
     requestAnimationFrame(this.loop);
   }
 
   // Screenshot staging: freeze the clock and pre-find some differences so a
   // still frame shows a game mid-hunt, exactly as a player would see it.
-  stageForShot({ sceneIndex = 0, foundCount = 0, timeLeft = null, streak = 0, score = 0, hintRipple = false, mode = 'tour' }) {
+  stageForShot({ sceneIndex = 0, foundCount = 0, timeLeft = null, streak = 0, score = 0, hintRipple = false, mode = 'tour', loupe = null, confetti = false }) {
     this.mode = mode;
     this.prepareScene(sceneIndex);
     if (timeLeft !== null) {
@@ -373,28 +411,49 @@ export class Game {
     this.streak = streak;
     this.multiplier = Math.min(4, 1 + streak * 0.5);
     const now = performance.now();
-    this.scene.diffs.slice(0, foundCount).forEach((diff, i) => {
+    // Pick the found set spread across the scene so the still reads as a
+    // hunt in progress, not a cluster in one corner.
+    const total = this.scene.diffs.length;
+    const picked = [];
+    for (let i = 0; i < foundCount; i++) {
+      picked.push(this.scene.diffs[Math.floor((i * total) / Math.max(1, foundCount))]);
+    }
+    picked.forEach((diff, i) => {
       this.found.add(diff.id);
       this.effectsLeft.addRing(diff.x, diff.y, diff.r, now - 900 - i * 60);
       this.effectsRight.addRing(diff.x, diff.y, diff.r, now - 900 - i * 60);
     });
-    if (foundCount > 0) {
-      const last = this.scene.diffs[foundCount - 1];
+    if (picked.length > 0) {
+      const last = picked[picked.length - 1];
       this.effectsRight.addFloater(last.x, Math.max(30, last.y - last.r - 8), `+${Math.round(100 * this.multiplier)}`, now - 260);
+      if (streak >= 3) {
+        this.effectsRight.addFloater(last.x, Math.max(56, last.y - last.r - 34), `COMBO x${this.multiplier.toFixed(1).replace('.0', '')}!`, now - 260, '#7ad3f7');
+      }
       this.effectsRight.addBurst(last.x, last.y, now - 180);
       this.effectsLeft.addBurst(last.x, last.y, now - 180);
     }
     if (hintRipple) {
-      const target = this.scene.diffs[foundCount] || this.scene.diffs[0];
+      const target = this.scene.diffs.find((diff) => !this.found.has(diff.id)) || this.scene.diffs[0];
       this.effectsLeft.addRipple(target.x, target.y, now - 1000);
       this.effectsRight.addRipple(target.x, target.y, now - 1000);
       this.hintsLeft = 2;
+    }
+    if (loupe) {
+      this.cursor.x = loupe.x;
+      this.cursor.y = loupe.y;
+      this.cursor.visible = true;
+      this.cursorPanel = loupe.panel || 'right';
+    }
+    if (confetti) {
+      this.effectsLeft.addConfetti(now - 700);
+      this.effectsRight.addConfetti(now - 700);
     }
     this.phase = 'playing';
     this.frozen = true;
     hud.hideOverlay();
     hud.updateHud(this);
     const left = this.scene.diffs.length - this.found.size;
-    hud.setMessage(`Found: <b>${this.scene.diffs[foundCount - 1]?.name || 'the hunt begins'}</b> — ${left} still hiding.`);
+    const lastName = picked.length ? picked[picked.length - 1].name : 'the hunt begins';
+    hud.setMessage(`Found: <b>${lastName}</b> — ${left} still hiding.`);
   }
 }

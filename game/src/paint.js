@@ -293,6 +293,83 @@ export class Painter {
     }
   }
 
+  // A simple standing person: y is the feet, scale 1 ≈ 44px tall.
+  person(x, y, scale, shirt, pants = '#3a4a6b', skin = '#f2c79b', hat = null) {
+    const s = scale;
+    this.line(x - 3 * s, y - 14 * s, x - 4 * s, y, pants, 4.4 * s);
+    this.line(x + 3 * s, y - 14 * s, x + 4 * s, y, pants, 4.4 * s);
+    this.roundRect(x - 7 * s, y - 32 * s, 14 * s, 19 * s, 4 * s, shirt);
+    this.line(x - 7 * s, y - 28 * s, x - 12 * s, y - 16 * s, shirt, 4 * s);
+    this.line(x + 7 * s, y - 28 * s, x + 12 * s, y - 16 * s, shirt, 4 * s);
+    this.circle(x, y - 38 * s, 6.4 * s, skin);
+    this.poly([[x - 6.4 * s, y - 40 * s], [x + 6.4 * s, y - 40 * s], [x + 5 * s, y - 45 * s], [x - 5 * s, y - 45 * s]], '#5a3d26');
+    if (hat) {
+      this.ellipse(x, y - 43 * s, 11 * s, 3 * s, hat);
+      this.roundRect(x - 6 * s, y - 49 * s, 12 * s, 7 * s, 3 * s, hat);
+    }
+  }
+
+  child(x, y, scale, shirt, skin = '#f2c79b') {
+    this.person(x, y, scale * 0.68, shirt, '#7a4f8f', skin);
+  }
+
+  dog(x, y, scale, color = '#b5793f') {
+    const s = scale;
+    this.ellipse(x, y - 9 * s, 15 * s, 8 * s, color);
+    this.circle(x + 15 * s, y - 15 * s, 7 * s, color);
+    this.ellipse(x + 12 * s, y - 19 * s, 3 * s, 5 * s, color);
+    this.line(x - 14 * s, y - 12 * s, x - 21 * s, y - 19 * s, color, 3.4 * s);
+    this.line(x - 9 * s, y - 3 * s, x - 9 * s, y, color, 3.4 * s);
+    this.line(x + 9 * s, y - 3 * s, x + 9 * s, y, color, 3.4 * s);
+    this.circle(x + 18 * s, y - 16 * s, 1.5 * s, '#26221e');
+    this.circle(x + 21.5 * s, y - 13 * s, 1.8 * s, '#26221e');
+  }
+
+  balloon(x, y, scale, color) {
+    const s = scale;
+    this.line(x, y + 14 * s, x - 3 * s, y + 34 * s, 'rgba(60,44,30,0.7)', 1.6);
+    this.ellipse(x, y, 11 * s, 14 * s, color);
+    this.ellipse(x - 4 * s, y - 5 * s, 4 * s, 6 * s, 'rgba(255,255,255,0.45)');
+    this.poly([[x - 3 * s, y + 13 * s], [x + 3 * s, y + 13 * s], [x, y + 18 * s]], color);
+  }
+
+  crate(x, y, size, color = '#c98d54') {
+    this.roundRect(x, y, size, size * 0.92, 3, color);
+    this.line(x, y + size * 0.46, x + size, y + size * 0.46, 'rgba(90,58,30,0.65)', 2.4);
+    this.line(x, y, x + size, y + size * 0.92, 'rgba(90,58,30,0.35)', 2);
+    this.line(x + size, y, x, y + size * 0.92, 'rgba(90,58,30,0.35)', 2);
+  }
+
+  barrel(x, y, scale, color = '#9a6b43') {
+    const s = scale;
+    this.ellipse(x, y - 24 * s, 12 * s, 4 * s, color);
+    this.rect(x - 12 * s, y - 24 * s, 24 * s, 24 * s, color);
+    this.ellipse(x, y, 12 * s, 4 * s, color);
+    this.line(x - 12 * s, y - 18 * s, x + 12 * s, y - 18 * s, '#5a3d26', 2.4 * s);
+    this.line(x - 12 * s, y - 7 * s, x + 12 * s, y - 7 * s, '#5a3d26', 2.4 * s);
+  }
+
+  plantPot(x, y, scale, leaf = '#3f9e57', pot = '#c65b3f') {
+    const s = scale;
+    this.poly([[x - 9 * s, y - 12 * s], [x + 9 * s, y - 12 * s], [x + 6 * s, y], [x - 6 * s, y]], pot);
+    this.rect(x - 10 * s, y - 15 * s, 20 * s, 4 * s, pot);
+    this.circle(x, y - 24 * s, 9 * s, leaf);
+    this.circle(x - 8 * s, y - 18 * s, 6 * s, leaf);
+    this.circle(x + 8 * s, y - 18 * s, 6 * s, leaf);
+  }
+
+  stall(x, y, w, sign, awningA, awningB) {
+    this.rect(x, y, w, 58, '#8a5a33');
+    this.rect(x - 4, y - 6, w + 8, 8, '#6b4a2f');
+    const stripes = 6;
+    for (let i = 0; i < stripes; i++) {
+      const sx = x - 8 + (i * (w + 16)) / stripes;
+      const sw = (w + 16) / stripes;
+      this.poly([[sx, y - 38], [sx + sw, y - 38], [sx + sw - 4, y - 8], [sx + 4, y - 8]], i % 2 ? awningB : awningA);
+    }
+    this.signBoard(x + w / 2 - 34, y + 14, 68, 26, sign, '#5a3d26', '#ffe9b0');
+  }
+
   cobbleRow(y, count, color = 'rgba(70,58,44,0.35)') {
     for (let i = 0; i < count; i++) {
       const x = this.range(8, this.W - 8);

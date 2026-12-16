@@ -9,6 +9,7 @@ export class Effects {
     this.floaters = [];
     this.crosses = [];
     this.ripples = [];
+    this.confetti = [];
   }
 
   clear() {
@@ -17,6 +18,22 @@ export class Effects {
     this.floaters = [];
     this.crosses = [];
     this.ripples = [];
+    this.confetti = [];
+  }
+
+  addConfetti(now) {
+    const colors = ['#e2543e', '#ffd94d', '#3f9e57', '#4aa3e8', '#f27bb5', '#9b59c9'];
+    for (let i = 0; i < 90; i++) {
+      this.confetti.push({
+        x: Math.random() * 560,
+        y: -20 - Math.random() * 160,
+        vy: 90 + Math.random() * 130,
+        sway: Math.random() * Math.PI * 2,
+        size: 5 + Math.random() * 6,
+        color: colors[i % colors.length],
+        born: now,
+      });
+    }
   }
 
   addRing(x, y, r, now) {
@@ -82,6 +99,19 @@ export class Effects {
   }
 
   draw(ctx, now) {
+    this.confetti = this.confetti.filter((piece) => now - piece.born < 2600);
+    for (const piece of this.confetti) {
+      const t = (now - piece.born) / 1000;
+      const x = piece.x + Math.sin(piece.sway + t * 3.2) * 14;
+      const y = piece.y + piece.vy * t;
+      if (y > 430) continue;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(piece.sway + t * 4);
+      ctx.fillStyle = piece.color;
+      ctx.fillRect(-piece.size / 2, -piece.size / 4, piece.size, piece.size / 2);
+      ctx.restore();
+    }
     for (const ring of this.rings) this.drawRing(ctx, ring, now, now - ring.born > 420);
     this.bursts = this.bursts.filter((burst) => now - burst.born < 640);
     for (const burst of this.bursts) {

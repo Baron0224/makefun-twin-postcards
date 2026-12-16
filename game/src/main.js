@@ -34,6 +34,11 @@ function bindPanel(canvas, panel) {
     const point = panelPoint(canvas, event);
     game.cursor.x = point.x;
     game.cursor.y = point.y;
+    game.cursor.visible = true;
+    game.cursorPanel = panel;
+  });
+  canvas.addEventListener('pointerleave', () => {
+    game.cursor.visible = false;
   });
 }
 
@@ -76,17 +81,23 @@ document.addEventListener('keydown', (event) => {
 
 function stageShot(shot) {
   if (shot === 'cover') {
-    game.stageForShot({ sceneIndex: 3, foundCount: 4, timeLeft: 84, streak: 3, score: 1150 });
+    // The Bazaar mid-hunt: four finds ringed, seven still hiding, the
+    // magnifier loupe parked over the spice sacks on postcard two.
+    game.stageForShot({
+      sceneIndex: 10, foundCount: 4, timeLeft: 78, streak: 4, score: 1750,
+      loupe: { x: 398, y: 322, panel: 'right' },
+    });
   } else if (shot === 'map') {
-    game.progress.unlocked = 5;
-    game.progress.stars = { harbor: 3, bakery: 3, library: 2, festival: 2, observatory: 1 };
-    game.prepareScene(5);
+    game.progress.unlocked = 7;
+    game.progress.stars = { harbor: 3, bakery: 3, library: 2, festival: 3, observatory: 2, garden: 2, train: 1 };
+    game.prepareScene(7);
     game.frozen = true;
     game.showMap();
   } else if (shot === 'hard') {
-    game.stageForShot({ sceneIndex: 11, foundCount: 4, timeLeft: 12, streak: 2, score: 2400, hintRipple: true });
+    // Lighthouse Cove at sunset, twelve seconds left, a hint flare rippling.
+    game.stageForShot({ sceneIndex: 11, foundCount: 5, timeLeft: 12, streak: 3, score: 2600, hintRipple: true });
   } else if (shot === 'win') {
-    game.stageForShot({ sceneIndex: 0, foundCount: SCENES[0].diffs.length, timeLeft: 61, streak: 5, score: 2050 });
+    game.stageForShot({ sceneIndex: 3, foundCount: SCENES[3].diffs.length, timeLeft: 61, streak: 5, score: 2350, confetti: true });
     game.frozen = true;
     game.phase = 'won';
     hud.showOverlay(hud.winHtml(game, 3, 610, false));
