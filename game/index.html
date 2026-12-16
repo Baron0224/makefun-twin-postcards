@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Postcards — a spot-the-difference tour</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <header id="hud">
+    <div class="hud-left">
+      <div id="scene-name">Harbor Morning</div>
+      <div id="scene-place">Postcard 1 · the quay at dawn</div>
+    </div>
+    <div class="hud-center">
+      <div id="left-count">9 LEFT</div>
+      <div id="left-sub">differences still hiding</div>
+      <div id="pips"></div>
+    </div>
+    <div class="hud-right">
+      <div id="score-value">0</div>
+      <div class="hud-label">score</div>
+      <div id="streak-value">STREAK x1</div>
+      <div id="hints-row"><span id="hint-label">hints (H)</span><span id="hints"></span></div>
+    </div>
+  </header>
+  <div id="timer-row">
+    <div id="timer-track"><div id="timer-fill"></div></div>
+    <div id="timer-label">150s</div>
+  </div>
+  <section id="stage">
+    <figure class="panel-frame">
+      <canvas id="panel-left" width="560" height="420"></canvas>
+      <figcaption>POSTCARD ONE</figcaption>
+    </figure>
+    <figure class="panel-frame">
+      <canvas id="panel-right" width="560" height="420"></canvas>
+      <figcaption>POSTCARD TWO</figcaption>
+    </figure>
+    <div id="overlay"></div>
+  </section>
+  <div id="message">Find the differences between the two postcards.</div>
+  <footer id="controls">
+    <button id="hint-button" type="button">Hint flare (H)</button>
+    <button id="pause-button" type="button">Pause (P)</button>
+    <button id="map-button" type="button">Tour map</button>
+    <button id="mute-button" type="button">Sound: on</button>
+    <span class="controls-help">Click either postcard to mark · arrows + Space work too · wrong mark −5s</span>
+  </footer>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
