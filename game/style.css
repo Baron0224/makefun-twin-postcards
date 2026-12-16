@@ -16,7 +16,7 @@
 
 body {
   margin: 0;
-  background: radial-gradient(1200px 700px at 50% -10%, #332a52 0%, #1d1830 55%, #141126 100%);
+  background: radial-gradient(1200px 700px at 50% -10%, #5a4370 0%, #382a52 55%, #261c3e 100%);
   color: var(--ink);
   font-family: Georgia, 'Times New Roman', serif;
   min-height: 100vh;
@@ -208,7 +208,7 @@ body {
   display: none;
   align-items: center;
   justify-content: center;
-  background: rgba(16, 12, 30, 0.72);
+  background: rgba(16, 12, 30, 0.52);
   border-radius: 8px;
   z-index: 5;
   padding: 18px;
